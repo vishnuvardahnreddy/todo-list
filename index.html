@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>To-do list</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+            background: #f2f5fb;
+            color: #17233b;
+        }
+
+        main {
+            width: min(560px, calc(100% - 32px));
+            margin: 48px auto;
+            padding: 32px;
+            border-radius: 20px;
+            background: white;
+            box-shadow: 0 12px 40px #1e32551a;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+        }
+
+        .intro {
+            color: #5b6880;
+            margin: 0 0 24px;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #bdc8db;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font: inherit;
+        }
+
+        form button {
+            background: #335eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+            outline: 3px solid #86a2ff;
+            outline-offset: 2px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 24px 0 0;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid #e5eaf2;
+            padding: 12px 0;
+        }
+
+        li span {
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        li.done span {
+            text-decoration: line-through;
+            color: #79859a;
+        }
+
+        li button {
+            background: #f4f6fa;
+            color: #8c2934;
+        }
+
+        #status {
+            color: #5b6880;
+            font-size: 0.9rem;
+            margin: 18px 0 0;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>To-do list</h1>
+        <p class="intro">Keep track of what you need to do.</p>
+        <form id="task-form">
+            <input id="task-input" type="text" placeholder="Add a task" aria-label="New task" maxlength="200" required>
+            <button type="submit">Add</button>
+        </form>
+        <ul id="task-list" aria-label="Tasks"></ul>
+        <p id="status" aria-live="polite"></p>
+    </main>
+    <script>
+        const form = document.getElementById("task-form");
+        const input = document.getElementById("task-input");
+        const list = document.getElementById("task-list");
+        const status = document.getElementById("status");
+        let tasks = [];
+        try {const stored = JSON.parse(localStorage.getItem("todo-list") || "[]"); if (Array.isArray(stored)) tasks = stored;} catch (error) {tasks = [];}
+        function save() {
+            try {localStorage.setItem("todo-list", JSON.stringify(tasks));} catch (error) {console.warn("Could not save tasks", error);}
+        }
+        function render() {
+            list.replaceChildren();
+            tasks.forEach((task, index) => {
+                const item = document.createElement("li");
+                item.className = task.done ? "done" : "";
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = task.done;
+                checkbox.setAttribute("aria-label", "Mark " + task.text + " complete");
+                checkbox.addEventListener("change", () => {task.done = checkbox.checked; save(); render();});
+                const label = document.createElement("span");
+                label.textContent = task.text;
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.textContent = "Delete";
+                remove.setAttribute("aria-label", "Delete " + task.text);
+                remove.addEventListener("click", () => {tasks.splice(index, 1); save(); render();});
+                item.append(checkbox, label, remove);
+                list.append(item);
+            });
+            const remaining = tasks.filter((task) => !task.done).length;
+            status.textContent = tasks.length ? remaining + " remaining" : "No tasks yet. Add one above.";
+        }
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const value = input.value.trim();
+            if (!value) return;
+            tasks.push({text: value, done: false});
+            input.value = "";
+            save();
+            render();
+            input.focus();
+        });
+        render();
+    </script>
+</body>
+
+</html>
